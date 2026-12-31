@@ -121,19 +121,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside className="w-[258px] shrink-0 h-full flex flex-col px-3 py-3 select-none">
-      {/* Highlighted AssetCues Wordmark */}
-      <div className="px-1.5 pt-0.5 pb-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <AssetCuesLogo compact />
-          <div className="flex flex-col leading-none">
-            <span className="text-[20px] font-extrabold tracking-tight bg-gradient-to-r from-[#053E43] via-[#2563EB] to-[#7D2AE8] bg-clip-text text-transparent">
-              AssetCues
-            </span>
-            <span className="text-[9.5px] font-bold tracking-[0.14em] uppercase text-teal-700/80 mt-0.5">
-              AI Doc Studio
-            </span>
-          </div>
-        </div>
+      {/* Official AssetCues Logo Header */}
+      <div className="px-1.5 pt-0.5 pb-3.5 flex flex-col gap-1">
+        <AssetCuesLogo className="w-full max-w-[205px] h-auto" />
+        <div className="h-[2.5px] w-full rounded-full ac-spectrum-bar opacity-85 mt-1" />
+        <span className="text-[9.5px] font-semibold tracking-[0.16em] uppercase text-[#2B4D9E] mt-0.5">
+          AI Document Studio
+        </span>
       </div>
 
       {/* Elevated White Pill Upload Button */}
@@ -152,7 +146,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         onClick={() => fileInputRef.current?.click()}
         className="w-full mb-4 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90 rounded-2xl py-2.5 px-4 flex items-center justify-center gap-2 text-[13px] font-semibold shadow-sm hover:shadow transition-all"
       >
-        <UploadCloud className="w-4 h-4 text-violet-600" />
+        <UploadCloud className="w-4 h-4 text-[#2B4D9E]" />
         Upload .docx File
       </button>
 
@@ -204,7 +198,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         onClick={() => onSelectDoc(doc.id)}
                         className={`group flex items-center gap-2.5 px-2.5 py-2 rounded-xl cursor-pointer transition-all ${
                           isActive
-                            ? 'bg-violet-100/95 text-violet-900 shadow-sm ring-1 ring-violet-200/80'
+                            ? 'bg-[#E5ECFA] text-[#211F5C] shadow-sm ring-1 ring-[#C5D4F2]'
                             : 'hover:bg-white/75 text-slate-700'
                         }`}
                       >
@@ -259,13 +253,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     key={v.id}
                     className={`rounded-2xl p-3 border transition-all ${
                       isCurrent
-                        ? 'bg-violet-50 border-violet-200 shadow-sm'
+                        ? 'bg-[#EEF3FC] border-[#C5D4F2] shadow-sm'
                         : 'bg-white/75 border-slate-200/80 hover:bg-white'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[12px] font-bold text-slate-800 flex items-center gap-1.5">
-                        {isCurrent && <CheckCircle2 className="w-3.5 h-3.5 text-violet-600" />}
+                        {isCurrent && <CheckCircle2 className="w-3.5 h-3.5 text-[#2B4D9E]" />}
                         {v.label}
                       </span>
                       <span className="text-[10px] text-slate-400 tabular-nums">{v.timestamp}</span>
@@ -274,7 +268,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     {!isCurrent && (
                       <button
                         onClick={() => onRestoreVersion(idx)}
-                        className="mt-2 inline-flex items-center gap-1 text-[10.5px] font-semibold text-violet-700 hover:underline"
+                        className="mt-2 inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#2B4D9E] hover:underline"
                       >
                         <RotateCcw className="w-3 h-3" />
                         Restore this version
@@ -302,10 +296,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <div className={`h-2.5 w-full rounded-full bg-gradient-to-r ${preset.swatch} mb-2`} />
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-bold text-slate-800 group-hover:text-violet-700">
+                  <span className="text-[12px] font-bold text-slate-800 group-hover:text-[#2B4D9E]">
                     {preset.name}
                   </span>
-                  <Sparkles className="w-3.5 h-3.5 text-violet-500 shrink-0" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#00A9B5] shrink-0" />
                 </div>
                 <p className="text-[10.5px] text-slate-500 mt-0.5 leading-snug">{preset.desc}</p>
               </button>
@@ -328,7 +322,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <p className="text-[10.5px] font-medium text-slate-500 mt-1">Words</p>
               </div>
               <div className="rounded-2xl bg-white/90 border border-slate-200/80 p-3 shadow-sm">
-                <Layers className="w-4 h-4 text-violet-600 mb-1.5" />
+                <Layers className="w-4 h-4 text-[#2B4D9E] mb-1.5" />
                 <p className="text-[18px] font-extrabold text-slate-900 tabular-nums leading-none">
                   {docStats.blocks}
                 </p>

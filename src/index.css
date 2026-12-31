@@ -7,9 +7,9 @@
   body,
   #root {
     height: 100%;
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: linear-gradient(135deg, #effaf9 0%, #f5f2ff 50%, #eef4ff 100%);
-    color: #0f172a;
+    font-family: 'Poppins', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #f2f6fe 0%, #ffffff 52%, #e8effc 100%);
+    color: #211f5c;
   }
 }
 
@@ -17,61 +17,67 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Smooth Canva-like studio backdrop */
+/* Official AssetCues airy ice-blue / periwinkle studio backdrop matching the brand frame */
 .studio-shell-bg {
-  background: linear-gradient(135deg, #eef9f8 0%, #f4f1ff 48%, #edf4ff 100%);
+  background: radial-gradient(circle at 20% 15%, #ffffff 0%, #eff4fd 48%, #e4ecfb 100%);
 }
 
-/* Signature teal → royal blue → violet top header inside the floating editor card */
+/* Signature AssetCues brand gradient header inside the floating editor card:
+   Deep Indigo-Navy (#211F5C) → Official Wordmark Blue (#2B4D9E) → Cyan (#00A9B5) */
 .canva-editor-header {
-  background: linear-gradient(90deg, #00c4cc 0%, #2563eb 52%, #7d2ae8 100%);
+  background: linear-gradient(90deg, #211f5c 0%, #2b4d9e 58%, #00a9b5 100%);
 }
 
-/* Soft purple-cyan AI button glow */
+/* Official AssetCues action gradient (coral-orange → magenta → royal blue → cyan accent) */
 .ai-pill-glow {
-  background: linear-gradient(135deg, #7d2ae8 0%, #2563eb 55%, #00c4cc 100%);
+  background: linear-gradient(135deg, #211f5c 0%, #2b4d9e 55%, #00a9b5 100%);
 }
 
-/* Floating white formatting pill toolbar */
+/* Subtle brand accent bar */
+.ac-spectrum-bar {
+  background: linear-gradient(90deg, #f05a28 0%, #9a3180 34%, #2b4d9e 68%, #00a9b5 100%);
+}
+
+/* Floating white pill formatting toolbar */
 .floating-toolbar-pill {
   background: #ffffff;
   box-shadow:
-    0 2px 6px rgba(15, 23, 42, 0.05),
-    0 10px 24px -10px rgba(37, 99, 235, 0.14),
-    0 0 0 1px rgba(226, 232, 240, 0.9);
+    0 2px 6px rgba(33, 31, 92, 0.05),
+    0 10px 26px -10px rgba(43, 77, 158, 0.14),
+    0 0 0 1px rgba(214, 224, 244, 0.95);
 }
 
 /* Elevated floating studio card */
 .floating-studio-card {
   box-shadow:
-    0 1px 3px rgba(15, 23, 42, 0.05),
-    0 12px 32px -12px rgba(15, 23, 42, 0.12),
-    0 0 0 1px rgba(226, 232, 240, 0.85);
+    0 1px 3px rgba(33, 31, 92, 0.05),
+    0 14px 34px -14px rgba(33, 31, 92, 0.14),
+    0 0 0 1px rgba(214, 224, 244, 0.9);
 }
 
 /* Realistic subtle paper elevation for the center canvas */
 .paper-sheet {
   box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 10px 30px -8px rgba(15, 23, 42, 0.09),
-    0 0 0 1px rgba(226, 232, 240, 0.9);
+    0 1px 2px rgba(33, 31, 92, 0.04),
+    0 10px 30px -8px rgba(33, 31, 92, 0.09),
+    0 0 0 1px rgba(219, 227, 242, 0.95);
 }
 
 .canvas-grid-bg {
-  background-color: #f8fafc;
-  background-image: radial-gradient(#d8e1ec 0.75px, transparent 0.75px);
+  background-color: #f4f7fd;
+  background-image: radial-gradient(#cfd9ee 0.8px, transparent 0.8px);
   background-size: 20px 20px;
 }
 
 .canvas-dark-bg {
-  background-color: #0f172a;
+  background-color: #141633;
   background-image: radial-gradient(rgba(148, 163, 184, 0.16) 0.8px, transparent 0.8px);
   background-size: 20px 20px;
 }
 
-/* Rainbow text/highlight underline matching Canva Docs */
+/* Rainbow text/highlight underline matching AssetCues logo dots */
 .rainbow-underline {
-  background: linear-gradient(90deg, #f05a28, #eab308, #22c55e, #00c4cc, #2563eb, #9a3180);
+  background: linear-gradient(90deg, #f05a28, #e8433e, #9a3180, #2b4d9e, #00a9b5);
 }
 
 @keyframes fadeSlideUp {
@@ -113,12 +119,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #c5d1eb;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #9fb2d8;
 }
 
 .docx-wrapper {
@@ -128,9 +134,42 @@
 
 .docx-wrapper > section.docx {
   box-shadow:
-    0 1px 3px rgba(15, 23, 42, 0.06),
-    0 10px 28px -8px rgba(15, 23, 42, 0.1) !important;
-  border: 1px solid #e2e8f0;
+    0 1px 3px rgba(33, 31, 92, 0.06),
+    0 10px 28px -8px rgba(33, 31, 92, 0.12) !important;
+  border: 1px solid #dbe3f2;
   border-radius: 6px;
   margin-bottom: 24px !important;
+}
+
+/* Clean PDF export — prints only the document sheet */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html, body, #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: auto !important;
+  }
+  .print-expand {
+    position: static !important;
+    overflow: visible !important;
+    height: auto !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
 }

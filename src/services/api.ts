@@ -32,11 +32,31 @@ export const documentApi = {
     return fetch(`${API_BASE}/documents/${documentId}/preview`);
   },
 
-  async sendChatInstruction(documentId: string, instruction: string): Promise<Response> {
+  async sendChatInstruction(
+    documentId: string,
+    instruction: string,
+    provider: 'gemini' | 'grok' = 'gemini'
+  ): Promise<Response> {
     return fetch(`${API_BASE}/documents/${documentId}/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ instruction }),
+      body: JSON.stringify({ instruction, provider }),
+    });
+  },
+
+  async directBlockEdit(
+    documentId: string,
+    payload: { target_id: string; old_text?: string; new_text: string; replace_all?: boolean }
+  ): Promise<Response> {
+    return fetch(`${API_BASE}/documents/${documentId}/block-edit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        target_id: payload.target_id,
+        old_text: payload.old_text ?? '',
+        new_text: payload.new_text,
+        replace_all: Boolean(payload.replace_all),
+      }),
     });
   },
 

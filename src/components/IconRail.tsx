@@ -43,7 +43,7 @@ export const IconRail: React.FC<IconRailProps> = ({
   ];
 
   return (
-    <aside className="w-[68px] shrink-0 h-full flex flex-col items-center py-3 select-none z-20">
+    <aside className="w-[68px] shrink-0 h-full flex flex-col items-center py-3 select-none z-20 no-print">
       {/* Sidebar toggle */}
       <button
         onClick={onToggleSidebar}
@@ -62,7 +62,7 @@ export const IconRail: React.FC<IconRailProps> = ({
         <div className="w-10 h-10 rounded-full ai-pill-glow text-white flex items-center justify-center shadow-md shadow-indigo-500/20 group-hover:scale-105 active:scale-95 transition-transform">
           <Plus className="w-5 h-5 stroke-[2.5]" />
         </div>
-        <span className="text-[10px] font-semibold text-violet-700">Upload</span>
+        <span className="text-[10px] font-semibold text-[#2B4D9E]">Upload</span>
       </button>
 
       {/* AssetCues AI Drawer Toggle */}
@@ -74,8 +74,8 @@ export const IconRail: React.FC<IconRailProps> = ({
         <div
           className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
             aiOpen
-              ? 'bg-violet-100 text-violet-700 ring-2 ring-violet-300 shadow-sm'
-              : 'bg-white/80 text-violet-600 hover:bg-violet-50 border border-violet-200/70'
+              ? 'bg-[#E5ECFA] text-[#2B4D9E] ring-2 ring-[#2B4D9E]/35 shadow-sm'
+              : 'bg-white/80 text-[#2B4D9E] hover:bg-[#EEF3FC] border border-[#C5D4F2]'
           }`}
         >
           <Sparkles className="w-[19px] h-[19px]" />
@@ -94,7 +94,7 @@ export const IconRail: React.FC<IconRailProps> = ({
               title={item.label}
               className={`w-full py-2 rounded-xl flex flex-col items-center gap-1 transition-all ${
                 active
-                  ? 'bg-violet-100/90 text-violet-700 shadow-sm'
+                  ? 'bg-[#E5ECFA] text-[#2B4D9E] shadow-sm'
                   : 'text-slate-500 hover:bg-white/70 hover:text-slate-800'
               }`}
             >
@@ -109,7 +109,7 @@ export const IconRail: React.FC<IconRailProps> = ({
       <button
         onClick={onReplayIntro}
         title="Replay AssetCues intro video"
-        className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:text-violet-700 hover:bg-violet-50 transition-colors mb-1.5"
+        className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:text-[#2B4D9E] hover:bg-[#EEF3FC] transition-colors mb-1.5"
       >
         <PlayCircle className="w-[18px] h-[18px]" />
       </button>
@@ -117,7 +117,7 @@ export const IconRail: React.FC<IconRailProps> = ({
       {/* Bottom user avatar */}
       <div
         title="AssetCues Studio Workspace"
-        className="w-9 h-9 rounded-full bg-emerald-700 text-white text-sm font-bold flex items-center justify-center shadow-sm mt-2"
+        className="w-9 h-9 rounded-full bg-[#211F5C] text-white text-sm font-bold flex items-center justify-center shadow-sm mt-2"
       >
         A
       </div>

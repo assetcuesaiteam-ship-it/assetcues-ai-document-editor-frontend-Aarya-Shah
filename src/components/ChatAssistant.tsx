@@ -11,15 +11,22 @@ import {
   XCircle,
   Sparkles,
   ArrowUpRight,
+  Mic,
+  MicOff,
+  Zap,
 } from 'lucide-react';
-import { ChatMessage } from '../types/document';
+import { AiProvider, ChatMessage } from '../types/document';
 
 interface ChatAssistantProps {
   messages: ChatMessage[];
   isProcessing: boolean;
   disabled: boolean;
   geminiModel: string;
+  grokModel: string;
+  grokConfigured: boolean;
+  aiProvider: AiProvider;
   backendOnline: boolean;
+  onChangeProvider: (provider: AiProvider) => void;
   onSendInstruction: (instruction: string) => void;
 }
 
@@ -63,21 +70,83 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({
   isProcessing,
   disabled,
   geminiModel,
+  grokModel,
+  grokConfigured,
+  aiProvider,
   backendOnline,
+  onChangeProvider,
   onSendInstruction,
 }) => {
   const [input, setInput] = useState('');
   const [activeGroup, setActiveGroup] = useState<GroupKey>('style');
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isProcessing]);
 
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+    };
+  }, []);
+
+  const toggleVoice = () => {
+    if (isListening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      setIsListening(false);
+      return;
+    }
+
+    const SpeechRec =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      alert('Voice input requires Chrome or Edge.');
+      return;
+    }
+
+    const rec = new SpeechRec();
+    rec.lang = 'en-IN';
+    rec.interimResults = true;
+    rec.continuous = false;
+
+    rec.onresult = (event: any) => {
+      let transcript = '';
+      for (let i = 0; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+      setInput(transcript);
+    };
+    rec.onerror = () => setIsListening(false);
+    rec.onend = () => setIsListening(false);
+
+    recognitionRef.current = rec;
+    setIsListening(true);
+    rec.start();
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = input.trim();
     if (!trimmed || isProcessing || disabled) return;
+    if (isListening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      setIsListening(false);
+    }
     onSendInstruction(trimmed);
     setInput('');
   };
@@ -88,28 +157,81 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({
     .filter((x) => x.role === 'assistant')
     .pop()?.i;
 
+  const activeModelName = aiProvider === 'grok' ? grokModel : geminiModel;
+
   return (
-    <aside className="h-full bg-white rounded-2xl floating-studio-card flex flex-col overflow-hidden">
-      {/* Enlarged Executive Copilot Header */}
-      <div className="shrink-0 px-4 py-3.5 border-b border-slate-200 bg-gradient-to-r from-violet-50 via-blue-50/60 to-cyan-50/60 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl ai-pill-glow flex items-center justify-center shadow-sm">
-            <Bot className="w-5 h-5 text-teal-100" />
+    <aside className="h-full bg-white rounded-2xl floating-studio-card flex flex-col overflow-hidden no-print">
+      {/* Executive Copilot Header + Gemini / Grok Switcher */}
+      <div className="shrink-0 px-4 pt-3.5 pb-2.5 border-b border-slate-200 bg-gradient-to-r from-[#EEF3FC] via-white to-[#E9F7F8] space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl ai-pill-glow flex items-center justify-center shadow-sm shrink-0">
+              {aiProvider === 'grok' ? (
+                <Zap className="w-4.5 h-4.5 text-white" />
+              ) : (
+                <Bot className="w-5 h-5 text-teal-100" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-slate-900 truncate">AI Document Copilot</h2>
+              <p className="text-[10.5px] text-slate-500 truncate">
+                {backendOnline ? activeModelName : 'Connecting…'}
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-sm font-bold text-slate-900">AI Document Copilot</h2>
-            <p className="text-[11px] text-slate-500">Smart follow-ups &amp; full formatting</p>
-          </div>
+          <span
+            className={`text-[10px] font-bold px-2.5 py-1 rounded-full border shrink-0 inline-flex items-center gap-1 ${
+              backendOnline
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-slate-100 text-slate-500 border-slate-200'
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                backendOnline ? 'bg-emerald-500' : 'bg-slate-400'
+              }`}
+            />
+            {backendOnline ? 'Online' : 'Offline'}
+          </span>
         </div>
-        <span
-          className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${
-            backendOnline
-              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-              : 'bg-slate-100 text-slate-500 border-slate-200'
-          }`}
-        >
-          {backendOnline ? geminiModel : 'Offline'}
-        </span>
+
+        {/* Multi-Model Switcher: Gemini vs Grok */}
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/80 border border-slate-200/80 shadow-inner">
+          <button
+            type="button"
+            onClick={() => onChangeProvider('gemini')}
+            className={`h-7 rounded-lg text-[11.5px] font-bold flex items-center justify-center gap-1.5 transition-all ${
+              aiProvider === 'gemini'
+                ? 'bg-gradient-to-r from-[#211F5C] to-[#2B4D9E] text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <Sparkles className="w-3 h-3" />
+            Gemini
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeProvider('grok')}
+            title={grokConfigured ? `Use xAI Grok (${grokModel})` : 'Add XAI_API_KEY on Render to activate Grok'}
+            className={`h-7 rounded-lg text-[11.5px] font-bold flex items-center justify-center gap-1.5 transition-all ${
+              aiProvider === 'grok'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <Zap className="w-3 h-3" />
+            Grok
+            {!grokConfigured && (
+              <span
+                className={`text-[8.5px] font-semibold px-1 rounded ${
+                  aiProvider === 'grok' ? 'bg-amber-400/25 text-amber-200' : 'bg-amber-100 text-amber-700'
+                }`}
+              >
+                KEY
+              </span>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Messages + Clickable Follow-Up Suggestion Options */}
@@ -128,7 +250,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({
                 <div
                   className={`max-w-[94%] rounded-2xl px-3.5 py-2.5 text-[12.5px] leading-relaxed border shadow-sm ${
                     msg.role === 'user'
-                      ? 'bg-[#2563EB] text-white border-[#2563EB] rounded-br-sm'
+                      ? 'bg-[#2B4D9E] text-white border-[#2B4D9E] rounded-br-sm'
                       : msg.status === 'error'
                       ? 'bg-red-50 text-red-800 border-red-200 rounded-bl-sm'
                       : 'bg-white text-slate-800 border-slate-200 rounded-bl-sm'
@@ -155,7 +277,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({
                           </span>
                         )}
                         {msg.status === 'clarification' && (
-                          <span className="text-[#2563EB] inline-flex items-center gap-1">
+                          <span className="text-[#2B4D9E] inline-flex items-center gap-1">
                             <AlertCircle className="w-3.5 h-3.5" /> Needs clarity
                           </span>
                         )}
@@ -174,15 +296,14 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({
                   )}
                 </div>
                 <span className="text-[10px] text-slate-400 mt-1 px-1 tabular-nums">
-                  {msg.timestamp}
+                  {msg.timestamp}{msg.modelUsed ? ` · ${msg.modelUsed}` : ''}
                 </span>
               </div>
 
-              {/* Canva-style clickable Follow-Up Question Option Cards */}
               {showFollowUps && (
                 <div className="pl-1 pt-1 space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#053E43]">
-                    <Sparkles className="w-3 h-3 text-cyan-600" /> Suggested Next Steps
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#211F5C]">
+                    <Sparkles className="w-3 h-3 text-[#00A9B5]" /> Suggested Next Steps
                   </div>
                   <div className="grid grid-cols-1 gap-1.5">
                     {msg.followUpSuggestions!.map((suggestion) => (
@@ -191,10 +312,10 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({
                         type="button"
                         disabled={disabled || isProcessing}
                         onClick={() => onSendInstruction(suggestion)}
-                        className="group w-full flex items-center justify-between gap-2 text-left text-xs font-medium px-3 py-2 rounded-xl border border-teal-200/90 bg-white text-slate-800 hover:border-[#2563EB] hover:bg-blue-50/60 hover:text-[#1D4ED8] shadow-sm transition-all disabled:opacity-40"
+                        className="group w-full flex items-center justify-between gap-2 text-left text-xs font-medium px-3 py-2 rounded-xl border border-[#D6E2F5] bg-white text-slate-800 hover:border-[#2B4D9E] hover:bg-[#EEF3FC] hover:text-[#211F5C] shadow-sm transition-all disabled:opacity-40"
                       >
                         <span className="truncate">{suggestion}</span>
-                        <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-slate-400 group-hover:text-[#2563EB] transition-colors" />
+                        <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-slate-400 group-hover:text-[#2B4D9E] transition-colors" />
                       </button>
                     ))}
                   </div>
@@ -205,9 +326,11 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({
         })}
 
         {isProcessing && (
-          <div className="flex items-center gap-2.5 text-xs font-medium text-[#053E43] bg-teal-50 border border-teal-200 rounded-2xl px-4 py-3 animate-fade-in shadow-sm">
+          <div className="flex items-center gap-2.5 text-xs font-medium text-[#211F5C] bg-[#EEF3FC] border border-[#C5D4F2] rounded-2xl px-4 py-3 animate-fade-in shadow-sm">
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Applying Gemini edits &amp; preparing suggestions…</span>
+            <span>
+              Applying {aiProvider === 'grok' ? 'Grok' : 'Gemini'} edits &amp; preparing suggestions…
+            </span>
           </div>
         )}
         <div ref={bottomRef} />
@@ -227,7 +350,7 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({
                 onClick={() => setActiveGroup(key)}
                 className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-all ${
                   active
-                    ? 'bg-[#053E43] text-white border-[#053E43] shadow-sm'
+                    ? 'bg-[#211F5C] text-white border-[#211F5C] shadow-sm'
                     : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300'
                 }`}
               >
@@ -237,14 +360,14 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({
           })}
         </div>
 
-        <div className="grid grid-cols-1 gap-1.5 max-h-28 overflow-y-auto pr-0.5">
+        <div className="grid grid-cols-1 gap-1.5 max-h-24 overflow-y-auto pr-0.5">
           {group.prompts.map((prompt) => (
             <button
               key={prompt}
               type="button"
               disabled={disabled || isProcessing}
               onClick={() => onSendInstruction(prompt)}
-              className="text-[11.5px] text-left px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-700 hover:border-[#053E43] hover:bg-teal-50/50 hover:text-[#053E43] transition-all disabled:opacity-40 truncate"
+              className="text-[11.5px] text-left px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-700 hover:border-[#053E43] hover:bg-teal-50/50 hover:text-[#211F5C] transition-all disabled:opacity-40 truncate"
             >
               {prompt}
             </button>
@@ -252,9 +375,15 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({
         </div>
       </div>
 
-      {/* Enlarged Modern Composer */}
+      {/* Composer with Voice Mic + Send */}
       <form onSubmit={handleSubmit} className="shrink-0 p-3.5 border-t border-slate-200 bg-slate-50/80">
-        <div className="flex items-end gap-2">
+        {isListening && (
+          <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-rose-600 animate-pulse">
+            <span className="w-2 h-2 rounded-full bg-rose-500" />
+            Listening… speak your edit instruction
+          </div>
+        )}
+        <div className="flex items-end gap-1.5">
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -269,14 +398,27 @@ export const ChatAssistant: React.FC<ChatAssistantProps> = ({
             placeholder={
               disabled
                 ? 'Upload a .docx first…'
-                : 'Ask Gemini to edit text, color, font, table…'
+                : `Ask ${aiProvider === 'grok' ? 'Grok' : 'Gemini'} or click the mic…`
             }
-            className="flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] disabled:bg-slate-100"
+            className="flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] disabled:bg-slate-100"
           />
+          <button
+            type="button"
+            disabled={disabled || isProcessing}
+            onClick={toggleVoice}
+            title={isListening ? 'Stop voice input' : 'Voice command input'}
+            className={`h-10 w-10 shrink-0 inline-flex items-center justify-center rounded-xl border transition-all disabled:opacity-40 ${
+              isListening
+                ? 'bg-rose-600 border-rose-600 text-white shadow-md animate-pulse'
+                : 'bg-white border-slate-300 text-slate-600 hover:border-[#2B4D9E] hover:text-[#2B4D9E]'
+            }`}
+          >
+            {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+          </button>
           <button
             type="submit"
             disabled={!input.trim() || disabled || isProcessing}
-            className="h-10 w-10 shrink-0 inline-flex items-center justify-center rounded-xl bg-[#053E43] text-white hover:bg-[#042f33] shadow-sm disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+            className="h-10 w-10 shrink-0 inline-flex items-center justify-center rounded-xl bg-[#2B4D9E] text-white hover:bg-[#211F5C] shadow-sm disabled:opacity-40 disabled:cursor-not-allowed transition-all"
             title="Send instruction"
           >
             <Send className="w-4 h-4" />

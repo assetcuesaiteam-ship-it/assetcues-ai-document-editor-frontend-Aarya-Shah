@@ -1,3 +1,5 @@
+export type AiProvider = 'gemini' | 'grok';
+
 export type DocumentFormat = 'DOCX' | 'PDF' | 'TXT' | 'XLSX';
 
 export type DocumentStatus = 'Ready' | 'Pending Review' | 'Modified' | 'Original';

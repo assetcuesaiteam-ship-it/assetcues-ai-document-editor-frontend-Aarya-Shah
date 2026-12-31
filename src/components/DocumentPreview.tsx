@@ -31,10 +31,14 @@ import {
   Italic,
   Underline,
   ListTree,
+  Printer,
+  Search,
+  Pencil,
 } from 'lucide-react';
 import { renderAsync } from 'docx-preview';
 import { DocumentBlock, ManagedDocument, PreviewMode, ProposedChangeSet, StyledRun } from '../types/document';
 import { ChangeComparison } from './ChangeComparison';
+import { AssetCuesLogo } from './AssetCuesLogo';
 
 const HIGHLIGHT_BG: Record<string, string> = {
   yellow: '#FEF08A',
@@ -132,6 +136,8 @@ interface DocumentPreviewProps {
   onAcceptProposal: () => void;
   onRejectProposal: () => void;
   onQuickAction: (instruction: string) => void;
+  onDirectEdit: (blockId: string, newText: string) => Promise<void>;
+  onReplaceAll: (findText: string, replaceText: string) => Promise<void>;
   computeStagedBlocks: (base: DocumentBlock[], proposal: ProposedChangeSet) => DocumentBlock[];
 }
 
@@ -156,6 +162,8 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   onAcceptProposal,
   onRejectProposal,
   onQuickAction,
+  onDirectEdit,
+  onReplaceAll,
   computeStagedBlocks,
 }) => {
   const [zoom, setZoom] = useState<number>(100);
@@ -165,6 +173,26 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   const [showColorMenu, setShowColorMenu] = useState(false);
   const [showHighlightMenu, setShowHighlightMenu] = useState(false);
   const [showOutline, setShowOutline] = useState(false);
+  const [showTranslateMenu, setShowTranslateMenu] = useState(false);
+  const [showFindBar, setShowFindBar] = useState(false);
+  const [findText, setFindText] = useState('');
+  const [replaceText, setReplaceText] = useState('');
+  const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
+  const [editingDraft, setEditingDraft] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const TRANSLATE_LANGS = ['Hindi', 'Marathi', 'Gujarati', 'Spanish', 'French', 'German', 'English'];
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && activeDoc) {
+        e.preventDefault();
+        setShowFindBar((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeDoc]);
   const docxContainerRef = useRef<HTMLDivElement | null>(null);
 
   const stagedBlocks = activeDoc?.pendingProposal
@@ -198,6 +226,24 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
     return words;
   }, [displayBlocks]);
 
+  const findMatchCount = useMemo(() => {
+    const q = findText.trim();
+    if (!q) return 0;
+    const lower = q.toLowerCase();
+    let count = 0;
+    for (const b of displayBlocks) {
+      const text =
+        b.type === 'list' ? (b.items || []).join(' ') : (b.text || '');
+      let idx = 0;
+      const hay = text.toLowerCase();
+      while ((idx = hay.indexOf(lower, idx)) !== -1) {
+        count++;
+        idx += lower.length;
+      }
+    }
+    return count;
+  }, [displayBlocks, findText]);
+
   const headings = useMemo(
     () => displayBlocks.filter((b) => b.type === 'heading' && (b.text || '').trim().length > 0),
     [displayBlocks]
@@ -220,9 +266,9 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   const disabled = !activeDoc;
 
   return (
-    <main className="flex-1 min-w-0 h-full flex flex-col bg-white rounded-2xl floating-studio-card overflow-hidden relative">
+    <main className="flex-1 min-w-0 h-full flex flex-col bg-white rounded-2xl floating-studio-card overflow-hidden relative print-expand">
       {/* Signature Canva-Inspired Teal → Blue → Violet Top Header Bar */}
-      <header className="h-[52px] shrink-0 canva-editor-header px-3.5 flex items-center justify-between gap-3 text-white select-none">
+      <header className="h-[52px] shrink-0 canva-editor-header px-3.5 flex items-center justify-between gap-3 text-white select-none no-print">
         {/* Left: File label + Doc name + Live status */}
         <div className="flex items-center gap-2.5 min-w-0">
           <button
@@ -314,23 +360,44 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
 
           <button
             disabled={!activeDoc}
+            onClick={() => setShowFindBar((v) => !v)}
+            title="Find & Replace (Ctrl+F)"
+            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors disabled:opacity-35 ${
+              showFindBar ? 'bg-white/30' : 'hover:bg-white/20'
+            }`}
+          >
+            <Search className="w-4 h-4" />
+          </button>
+
+          <button
+            disabled={!activeDoc}
+            onClick={() => window.print()}
+            title="Export as PDF"
+            className="h-8 px-2.5 rounded-lg bg-white/20 hover:bg-white/30 disabled:opacity-35 text-white text-[12px] font-semibold flex items-center gap-1.5 transition-colors"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">PDF</span>
+          </button>
+
+          <button
+            disabled={!activeDoc}
             onClick={onDownload}
-            className="h-8 px-3 rounded-lg bg-white text-violet-700 hover:bg-violet-50 disabled:opacity-40 text-[12px] font-bold flex items-center gap-1.5 shadow-sm transition-colors ml-0.5"
+            className="h-8 px-3 rounded-lg bg-white text-[#2B4D9E] hover:bg-[#EEF3FC] disabled:opacity-40 text-[12px] font-bold flex items-center gap-1.5 shadow-sm transition-colors ml-0.5"
           >
             <Download className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Download</span>
+            <span className="hidden sm:inline">DOCX</span>
           </button>
         </div>
       </header>
 
       {/* Canvas Area */}
       <div
-        className={`flex-1 min-h-0 flex flex-col relative overflow-hidden ${
+        className={`flex-1 min-h-0 flex flex-col relative overflow-hidden print-expand ${
           darkCanvas ? 'canvas-dark-bg' : 'canvas-grid-bg'
         }`}
       >
         {/* Floating White Pill Formatting Toolbar (matching Canva Docs screenshot!) */}
-        <div className="shrink-0 px-4 pt-3 pb-2 flex justify-center z-20 relative">
+        <div className="shrink-0 px-4 pt-3 pb-2 flex justify-center z-20 relative no-print">
           <div className="floating-toolbar-pill rounded-xl px-2 py-1.5 flex items-center gap-1 flex-wrap justify-center max-w-full">
             {/* Heading style */}
             <button
@@ -355,7 +422,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                 onQuickAction(`Change the font family of the entire document to ${font}`);
               }}
               aria-label="Font family"
-              className="h-7 px-2 rounded-lg border border-slate-200 bg-white text-[12px] font-medium text-slate-700 hover:border-violet-300 focus:outline-none disabled:opacity-40"
+              className="h-7 px-2 rounded-lg border border-slate-200 bg-white text-[12px] font-medium text-slate-700 hover:border-[#2B4D9E]/50 focus:outline-none disabled:opacity-40"
             >
               {FONTS.map((f) => (
                 <option key={f} value={f}>
@@ -464,7 +531,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
               disabled={disabled}
               onClick={() => onQuickAction('Make all headings bold')}
               title="Bold headings"
-              className="w-7 h-7 rounded-lg bg-violet-100/80 text-violet-700 hover:bg-violet-200 disabled:opacity-40 flex items-center justify-center"
+              className="w-7 h-7 rounded-lg bg-[#E5ECFA] text-[#2B4D9E] hover:bg-[#D4E0F8] disabled:opacity-40 flex items-center justify-center"
             >
               <Bold className="w-3.5 h-3.5" />
             </button>
@@ -540,16 +607,85 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
             >
               <Table2 className="w-3.5 h-3.5" />
             </button>
-            <button
-              disabled={disabled}
-              onClick={() => onQuickAction('Translate the summary section to Hindi while preserving English technical terms')}
-              title="Translate summary"
-              className="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-700 disabled:opacity-40 hidden md:flex items-center justify-center"
-            >
-              <Languages className="w-3.5 h-3.5" />
-            </button>
+            <div className="relative hidden md:block">
+              <button
+                disabled={disabled}
+                onClick={() => {
+                  setShowTranslateMenu((v) => !v);
+                  setShowColorMenu(false);
+                  setShowHighlightMenu(false);
+                }}
+                title="Translate document"
+                className="h-7 px-2 rounded-lg hover:bg-slate-100 text-slate-700 disabled:opacity-40 flex items-center gap-1 text-[11px] font-semibold"
+              >
+                <Languages className="w-3.5 h-3.5" />
+                <ChevronDown className="w-3 h-3 text-slate-400" />
+              </button>
+              {showTranslateMenu && (
+                <div className="absolute top-9 right-0 w-36 bg-white rounded-xl border border-slate-200 shadow-lg p-1.5 z-30">
+                  <p className="text-[10px] font-bold text-slate-400 px-2 py-1 uppercase tracking-wider">Translate to</p>
+                  {TRANSLATE_LANGS.map((lang) => (
+                    <button
+                      key={lang}
+                      onClick={() => {
+                        setShowTranslateMenu(false);
+                        onQuickAction(`Translate the executive summary and key sections into ${lang} while preserving technical terms and AssetCues branding`);
+                      }}
+                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-slate-700 hover:bg-[#EEF3FC] hover:text-[#2B4D9E]"
+                    >
+                      {lang}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
+
+
+        {/* Floating Find & Replace Bar */}
+        {showFindBar && activeDoc && (
+          <div className="shrink-0 mx-4 mb-2 rounded-xl bg-white border border-slate-200 shadow-md px-3 py-2 flex flex-wrap items-center gap-2 z-20 no-print animate-fade-in">
+            <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <input
+              type="text"
+              value={findText}
+              onChange={(e) => setFindText(e.target.value)}
+              placeholder="Find text…"
+              className="h-7 w-40 rounded-lg border border-slate-200 px-2.5 text-[12px] focus:outline-none focus:border-[#2B4D9E]"
+              autoFocus
+            />
+            <span className="text-[11px] font-semibold text-slate-500 tabular-nums min-w-[54px]">
+              {findText.trim() ? `${findMatchCount} match${findMatchCount === 1 ? '' : 'es'}` : ''}
+            </span>
+            <input
+              type="text"
+              value={replaceText}
+              onChange={(e) => setReplaceText(e.target.value)}
+              placeholder="Replace with…"
+              className="h-7 w-40 rounded-lg border border-slate-200 px-2.5 text-[12px] focus:outline-none focus:border-[#2B4D9E]"
+            />
+            <button
+              disabled={!findText.trim() || findMatchCount === 0}
+              onClick={async () => {
+                await onReplaceAll(findText.trim(), replaceText);
+              }}
+              className="h-7 px-3 rounded-lg bg-[#2B4D9E] hover:bg-[#211F5C] disabled:opacity-40 text-white text-[11.5px] font-bold transition-colors"
+            >
+              Replace All
+            </button>
+            <button
+              onClick={() => {
+                setShowFindBar(false);
+                setFindText('');
+                setReplaceText('');
+              }}
+              className="ml-auto w-6 h-6 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-400"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         {/* Pending AI Proposal Banner */}
         {activeDoc?.pendingProposal && (
@@ -590,11 +726,12 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
           {!activeDoc ? (
             <div className="h-full flex items-center justify-center">
               <div className="max-w-md w-full bg-white rounded-3xl paper-sheet p-10 text-center">
-                <div className="w-16 h-16 rounded-2xl ai-pill-glow text-white flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/20">
-                  <UploadCloud className="w-8 h-8" />
+                <div className="flex justify-center mb-4">
+                  <AssetCuesLogo className="h-16 w-auto" />
                 </div>
-                <h2 className="text-xl font-extrabold text-slate-900">
-                  AssetCues AI Document Studio
+                <div className="h-[3px] w-24 rounded-full ac-spectrum-bar mx-auto mb-4" />
+                <h2 className="text-xl font-extrabold text-[#211F5C]">
+                  AI Document Studio
                 </h2>
                 <p className="text-[13px] text-slate-500 mt-2 leading-relaxed">
                   Upload any <span className="font-semibold text-slate-700">.docx</span> report, policy, or SOP to edit typography, tables, colors, and wording using Google Gemini — with live red/green diffs and instant rollback.
@@ -627,7 +764,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
               {activeDoc.rawFile && !activeDoc.pendingProposal && previewMode !== 'original' ? (
                 <div ref={docxContainerRef} className="w-full" />
               ) : (
-                <div className="bg-white rounded-md paper-sheet px-10 sm:px-14 py-12 min-h-[760px] space-y-4">
+                <div className="bg-white rounded-md paper-sheet px-10 sm:px-14 py-12 min-h-[760px] space-y-4 print-sheet">
                   {displayBlocks.map((block) => {
                     const diff = activeDoc.pendingProposal?.diffs?.find((d) => d.block_id === block.id);
                     const ringClass =
@@ -646,10 +783,66 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                           : block.level === 2
                           ? 'text-[17px] font-bold text-slate-800 pt-2'
                           : 'text-[14.5px] font-bold text-slate-800';
+                      if (editingBlockId === block.id) {
+                        return (
+                          <div key={block.id} className="space-y-2 rounded-xl border border-[#2B4D9E]/45 bg-[#EEF3FC]/60 p-2.5 no-print">
+                            <textarea
+                              value={editingDraft}
+                              onChange={(e) => setEditingDraft(e.target.value)}
+                              rows={2}
+                              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[15px] font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2B4D9E]/25"
+                              autoFocus
+                            />
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                onClick={() => setEditingBlockId(null)}
+                                className="h-6 px-2.5 rounded-md bg-white border border-slate-200 text-[11px] font-semibold text-slate-600"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                disabled={savingEdit}
+                                onClick={async () => {
+                                  setSavingEdit(true);
+                                  await onDirectEdit(block.id, editingDraft);
+                                  setSavingEdit(false);
+                                  setEditingBlockId(null);
+                                }}
+                                className="h-6 px-3 rounded-md bg-[#2B4D9E] text-white text-[11px] font-bold"
+                              >
+                                {savingEdit ? 'Saving…' : 'Save'}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      }
                       return (
-                        <h3 key={block.id} id={block.id} className={`${cls} ${ringClass}`} style={blockStyleToCss(block)}>
-                          {renderRunsOrText(block)}
-                        </h3>
+                        <div
+                          key={block.id}
+                          className="group relative rounded-lg hover:bg-slate-50/80 transition-colors"
+                          onDoubleClick={() => {
+                            if (!activeDoc.pendingProposal) {
+                              setEditingBlockId(block.id);
+                              setEditingDraft(block.text || '');
+                            }
+                          }}
+                        >
+                          <h3 id={block.id} className={`${cls} ${ringClass}`} style={blockStyleToCss(block)}>
+                            {renderRunsOrText(block)}
+                          </h3>
+                          {!activeDoc.pendingProposal && (
+                            <button
+                              onClick={() => {
+                                setEditingBlockId(block.id);
+                                setEditingDraft(block.text || '');
+                              }}
+                              title="Edit heading directly"
+                              className="opacity-0 group-hover:opacity-100 absolute top-1 right-1 p-1 rounded-md bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-[#2B4D9E] no-print"
+                            >
+                              <Pencil className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
                       );
                     }
 
@@ -695,14 +888,69 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                       );
                     }
 
+                    if (editingBlockId === block.id) {
+                      return (
+                        <div key={block.id} className="space-y-2 rounded-xl border border-[#2B4D9E]/45 bg-[#EEF3FC]/60 p-2.5 no-print">
+                          <textarea
+                            value={editingDraft}
+                            onChange={(e) => setEditingDraft(e.target.value)}
+                            rows={Math.max(3, Math.ceil((editingDraft.length || 60) / 75))}
+                            className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[13.5px] leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2B4D9E]/25"
+                            autoFocus
+                          />
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => setEditingBlockId(null)}
+                              className="h-6 px-2.5 rounded-md bg-white border border-slate-200 text-[11px] font-semibold text-slate-600"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              disabled={savingEdit}
+                              onClick={async () => {
+                                setSavingEdit(true);
+                                await onDirectEdit(block.id, editingDraft);
+                                setSavingEdit(false);
+                                setEditingBlockId(null);
+                              }}
+                              className="h-6 px-3 rounded-md bg-[#2B4D9E] text-white text-[11px] font-bold"
+                            >
+                              {savingEdit ? 'Saving…' : 'Save'}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    }
                     return (
-                      <p
+                      <div
                         key={block.id}
-                        className={`text-[13.5px] leading-relaxed text-slate-700 ${ringClass}`}
-                        style={blockStyleToCss(block)}
+                        className="group relative rounded-lg hover:bg-slate-50/80 transition-colors"
+                        onDoubleClick={() => {
+                          if (!activeDoc.pendingProposal) {
+                            setEditingBlockId(block.id);
+                            setEditingDraft(block.text || '');
+                          }
+                        }}
                       >
-                        {renderRunsOrText(block)}
-                      </p>
+                        <p
+                          className={`text-[13.5px] leading-relaxed text-slate-700 ${ringClass}`}
+                          style={blockStyleToCss(block)}
+                        >
+                          {renderRunsOrText(block)}
+                        </p>
+                        {!activeDoc.pendingProposal && (
+                          <button
+                            onClick={() => {
+                              setEditingBlockId(block.id);
+                              setEditingDraft(block.text || '');
+                            }}
+                            title="Edit paragraph directly"
+                            className="opacity-0 group-hover:opacity-100 absolute top-0.5 right-0.5 p-1 rounded-md bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-[#2B4D9E] no-print"
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                     );
                   })}
                 </div>
@@ -731,7 +979,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                       document.getElementById(h.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                       setShowOutline(false);
                     }}
-                    className="w-full text-left text-[11.5px] text-slate-600 hover:text-violet-700 hover:bg-violet-50 rounded-lg px-2 py-1 truncate"
+                    className="w-full text-left text-[11.5px] text-slate-600 hover:text-[#2B4D9E] hover:bg-[#EEF3FC] rounded-lg px-2 py-1 truncate"
                   >
                     {h.text}
                   </button>
@@ -743,7 +991,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
       </div>
 
       {/* Canva-Style Bottom Status Bar */}
-      <footer className="h-10 shrink-0 bg-white border-t border-slate-200/80 px-3.5 flex items-center justify-between text-[11.5px] text-slate-600 select-none">
+      <footer className="h-10 shrink-0 bg-white border-t border-slate-200/80 px-3.5 flex items-center justify-between text-[11.5px] text-slate-600 select-none no-print">
         {/* Left: Outline, Diff Mode, Word Count */}
         <div className="flex items-center gap-1.5">
           <button
@@ -758,7 +1006,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
             disabled={!activeDoc}
             onClick={() => onChangePreviewMode(previewMode === 'original' ? 'review' : 'original')}
             className={`h-7 px-2.5 rounded-lg flex items-center gap-1.5 font-medium disabled:opacity-40 ${
-              previewMode === 'original' ? 'bg-violet-50 text-violet-700' : 'hover:bg-slate-100'
+              previewMode === 'original' ? 'bg-[#EEF3FC] text-[#2B4D9E]' : 'hover:bg-slate-100'
             }`}
           >
             <GitCompare className="w-3.5 h-3.5" />

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AiProvider,
   ChatMessage,
   DocumentBlock,
   DocumentVersion,
@@ -89,7 +90,10 @@ export default function App() {
 
   const [backendOnline, setBackendOnline] = useState(false);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
-  const [geminiModel, setGeminiModel] = useState('gemini-helium');
+  const [geminiModel, setGeminiModel] = useState('gemini-2.5-flash');
+  const [grokModel, setGrokModel] = useState('grok-3-mini');
+  const [grokConfigured, setGrokConfigured] = useState(false);
+  const [aiProvider, setAiProvider] = useState<AiProvider>('gemini');
   const [darkCanvas, setDarkCanvas] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [railTab, setRailTab] = useState<RailTab>('home');
@@ -138,7 +142,9 @@ export default function App() {
         const health = await hRes.json();
         setBackendOnline(true);
         setGeminiConfigured(Boolean(health.gemini_configured));
-        setGeminiModel(health.gemini_model || 'gemini-helium');
+        setGeminiModel(health.gemini_model || 'gemini-2.5-flash');
+        setGrokModel(health.grok_model || 'grok-3-mini');
+        setGrokConfigured(Boolean(health.grok_configured));
       } else {
         setBackendOnline(false);
         return;
@@ -237,7 +243,7 @@ export default function App() {
 
     setIsProcessing(true);
     try {
-      const res = await documentApi.sendChatInstruction(activeDoc.id, instruction);
+      const res = await documentApi.sendChatInstruction(activeDoc.id, instruction, aiProvider);
       const data = await res.json();
 
       if (!res.ok) {
@@ -273,6 +279,7 @@ export default function App() {
               status: 'clarification',
               inputTokens: data.input_tokens,
               outputTokens: data.output_tokens,
+              modelUsed: data.model_used,
               followUpSuggestions: plan.follow_up_suggestions ?? [],
             },
           ],
@@ -308,6 +315,7 @@ export default function App() {
               operationsCount: plan.operations?.length ?? 0,
               inputTokens: data.input_tokens,
               outputTokens: data.output_tokens,
+              modelUsed: data.model_used,
               followUpSuggestions: plan.follow_up_suggestions ?? [],
             },
           ],
@@ -325,6 +333,7 @@ export default function App() {
               status: 'info',
               inputTokens: data.input_tokens,
               outputTokens: data.output_tokens,
+              modelUsed: data.model_used,
               followUpSuggestions: plan.follow_up_suggestions ?? [],
             },
           ],
@@ -346,6 +355,46 @@ export default function App() {
       }));
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleDirectEdit = async (blockId: string, newText: string) => {
+    if (!activeDoc) return;
+    try {
+      const res = await documentApi.directBlockEdit(activeDoc.id, {
+        target_id: blockId,
+        new_text: newText,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.detail || 'Could not save inline edit.');
+        return;
+      }
+      await refreshDocumentDetail(activeDoc.id);
+      showToast('Saved inline edit as new version.');
+    } catch {
+      showToast('Network error while saving inline edit.');
+    }
+  };
+
+  const handleReplaceAll = async (findText: string, replaceText: string) => {
+    if (!activeDoc) return;
+    try {
+      const res = await documentApi.directBlockEdit(activeDoc.id, {
+        target_id: 'entire_document',
+        old_text: findText,
+        new_text: replaceText,
+        replace_all: true,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.detail || 'Could not replace text.');
+        return;
+      }
+      await refreshDocumentDetail(activeDoc.id);
+      showToast(data.message || 'Replaced all matches.');
+    } catch {
+      showToast('Network error during Find & Replace.');
     }
   };
 
@@ -432,7 +481,7 @@ export default function App() {
   const showRight = !focusMode && !panels.rightCollapsed;
 
   return (
-    <div className="h-screen w-screen flex overflow-hidden studio-shell-bg">
+    <div className="h-screen w-screen flex overflow-hidden studio-shell-bg print-expand">
       <IntroOpener replayTrigger={introReplay} />
       {/* Shared hidden upload input for rail + empty state */}
       <input
@@ -466,7 +515,7 @@ export default function App() {
 
       {/* Soft Sidebar Drawer */}
       {showLeft && (
-        <div className="hidden md:block h-full shrink-0">
+        <div className="hidden md:block h-full shrink-0 no-print">
           <Sidebar
             activeTab={railTab}
             documents={documents}
@@ -484,7 +533,7 @@ export default function App() {
       )}
 
       {/* Floating Main Workspace (Editor Card + Optional Docked AI Studio Card) */}
-      <div className={`flex-1 min-w-0 h-full flex gap-3 ${focusMode ? 'p-0' : 'p-2.5 pl-1.5'}`}>
+      <div className={`flex-1 min-w-0 h-full flex gap-3 print-expand ${focusMode ? 'p-0' : 'p-2.5 pl-1.5'}`}>
         <DocumentPreview
           activeDoc={activeDoc}
           previewMode={previewMode}
@@ -511,6 +560,8 @@ export default function App() {
           onAcceptProposal={handleAcceptProposal}
           onRejectProposal={handleRejectProposal}
           onQuickAction={handleSendInstruction}
+          onDirectEdit={handleDirectEdit}
+          onReplaceAll={handleReplaceAll}
           computeStagedBlocks={(base, proposal) =>
             proposal.stagedBlocks && proposal.stagedBlocks.length > 0 ? proposal.stagedBlocks : base
           }
@@ -523,7 +574,7 @@ export default function App() {
               className="hidden md:block w-1 -mx-1.5 shrink-0 cursor-col-resize hover:bg-violet-400/60 active:bg-violet-600 rounded-full transition-colors z-10"
             />
             <div
-              className="hidden md:block shrink-0 min-w-[290px] max-w-[440px] h-full"
+              className="hidden md:block shrink-0 min-w-[290px] max-w-[440px] h-full no-print"
               style={{ width: `${panels.rightWidth}%` }}
             >
               <ChatAssistant
@@ -531,7 +582,11 @@ export default function App() {
                 isProcessing={isProcessing}
                 disabled={!activeDoc}
                 geminiModel={geminiModel}
+                grokModel={grokModel}
+                grokConfigured={grokConfigured}
+                aiProvider={aiProvider}
                 backendOnline={backendOnline}
+                onChangeProvider={setAiProvider}
                 onSendInstruction={handleSendInstruction}
               />
             </div>
