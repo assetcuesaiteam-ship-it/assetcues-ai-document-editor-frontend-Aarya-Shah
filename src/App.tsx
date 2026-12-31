@@ -90,7 +90,7 @@ export default function App() {
 
   const [backendOnline, setBackendOnline] = useState(false);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
-  const [geminiModel, setGeminiModel] = useState('gemini-2.5-flash');
+  const [geminiModel, setGeminiModel] = useState('gemini-3.5-flash-lite');
   const [grokModel, setGrokModel] = useState('grok-3-mini');
   const [grokConfigured, setGrokConfigured] = useState(false);
   const [aiProvider, setAiProvider] = useState<AiProvider>('gemini');
@@ -142,7 +142,7 @@ export default function App() {
         const health = await hRes.json();
         setBackendOnline(true);
         setGeminiConfigured(Boolean(health.gemini_configured));
-        setGeminiModel(health.gemini_model || 'gemini-2.5-flash');
+        setGeminiModel(health.gemini_model || 'gemini-3.5-flash-lite');
         setGrokModel(health.grok_model || 'grok-3-mini');
         setGrokConfigured(Boolean(health.grok_configured));
       } else {

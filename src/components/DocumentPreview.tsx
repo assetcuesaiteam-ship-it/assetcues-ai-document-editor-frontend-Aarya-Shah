@@ -268,25 +268,28 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   return (
     <main className="flex-1 min-w-0 h-full flex flex-col bg-white rounded-2xl floating-studio-card overflow-hidden relative print-expand">
       {/* Signature Canva-Inspired Teal → Blue → Violet Top Header Bar */}
-      <header className="h-[52px] shrink-0 canva-editor-header px-3.5 flex items-center justify-between gap-3 text-white select-none no-print">
-        {/* Left: File label + Doc name + Live status */}
-        <div className="flex items-center gap-2.5 min-w-0">
+      <header className="h-[52px] shrink-0 canva-editor-header px-3 flex items-center justify-between gap-2 text-white select-none no-print overflow-hidden">
+        {/* Left: File + doc name (strictly truncated, never collides with right controls) */}
+        <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
           <button
             onClick={onQuickUpload}
             title="Upload new document"
-            className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors shrink-0"
+            className="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors shrink-0"
           >
-            <FileText className="w-4 h-4 text-white" />
+            <FileText className="w-3.5 h-3.5 text-white" />
           </button>
-          <span className="text-[13px] font-bold tracking-tight shrink-0">File</span>
+          <span className="text-[12.5px] font-bold tracking-tight shrink-0">File</span>
           {activeDoc && (
             <>
-              <span className="text-white/40 text-xs">/</span>
-              <span className="text-[12.5px] font-medium text-white/95 truncate max-w-[260px]">
+              <span className="text-white/40 text-xs shrink-0 hidden xl:inline">/</span>
+              <span
+                title={activeDoc.name}
+                className="text-[12px] font-medium text-white/95 truncate max-w-[160px] hidden xl:inline"
+              >
                 {activeDoc.name}
               </span>
               <span
-                className={`hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                className={`hidden 2xl:inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                   activeDoc.pendingProposal
                     ? 'bg-amber-400/25 text-amber-100 ring-1 ring-amber-300/40'
                     : 'bg-white/15 text-white/90'
@@ -301,56 +304,67 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                       : 'bg-rose-300'
                   }`}
                 />
-                {activeDoc.pendingProposal ? 'Pending Review' : activeDoc.status}
+                {activeDoc.pendingProposal ? 'Pending' : activeDoc.status}
               </span>
             </>
           )}
         </div>
 
-        {/* Right: Undo/Redo, Compare, Dark Canvas, AI toggle, Download pill */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Right: Tight single-row controls with shrink-0 so nothing ever overlaps */}
+        <div className="flex items-center gap-1 shrink-0">
           <button
             disabled={!canUndo}
             onClick={onUndo}
             title="Undo version"
-            className="w-8 h-8 rounded-lg hover:bg-white/20 disabled:opacity-35 flex items-center justify-center transition-colors"
+            className="w-7 h-7 rounded-lg hover:bg-white/20 disabled:opacity-35 flex items-center justify-center transition-colors shrink-0"
           >
-            <Undo2 className="w-4 h-4" />
+            <Undo2 className="w-3.5 h-3.5" />
           </button>
           <button
             disabled={!canRedo}
             onClick={onRedo}
             title="Redo version"
-            className="w-8 h-8 rounded-lg hover:bg-white/20 disabled:opacity-35 flex items-center justify-center transition-colors"
+            className="w-7 h-7 rounded-lg hover:bg-white/20 disabled:opacity-35 flex items-center justify-center transition-colors shrink-0"
           >
-            <Redo2 className="w-4 h-4" />
+            <Redo2 className="w-3.5 h-3.5" />
           </button>
 
-          <div className="h-5 w-px bg-white/25 mx-0.5 hidden sm:block" />
+          <div className="h-4 w-px bg-white/25 mx-0.5 shrink-0 hidden sm:block" />
 
           <button
             onClick={() => onChangePreviewMode(previewMode === 'compare' ? 'review' : 'compare')}
             disabled={!activeDoc}
-            title="Toggle side-by-side diff comparison"
-            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors disabled:opacity-35 ${
+            title="Side-by-side comparison"
+            className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors disabled:opacity-35 shrink-0 ${
               previewMode === 'compare' ? 'bg-white/30' : 'hover:bg-white/20'
             }`}
           >
-            <Columns2 className="w-4 h-4" />
+            <Columns2 className="w-3.5 h-3.5" />
           </button>
 
           <button
             onClick={onToggleDarkCanvas}
             title={darkCanvas ? 'Light canvas' : 'Dark focus canvas'}
-            className="w-8 h-8 rounded-lg hover:bg-white/20 flex items-center justify-center transition-colors"
+            className="w-7 h-7 rounded-lg hover:bg-white/20 flex items-center justify-center transition-colors shrink-0"
           >
-            {darkCanvas ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {darkCanvas ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+          </button>
+
+          <button
+            disabled={!activeDoc}
+            onClick={() => setShowFindBar((v) => !v)}
+            title="Find & Replace (Ctrl+F)"
+            className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors disabled:opacity-35 shrink-0 ${
+              showFindBar ? 'bg-white/30' : 'hover:bg-white/20'
+            }`}
+          >
+            <Search className="w-3.5 h-3.5" />
           </button>
 
           <button
             onClick={onToggleAi}
-            title="Toggle AssetCues AI Assistant"
-            className={`h-8 px-2.5 rounded-lg flex items-center gap-1.5 text-[12px] font-semibold transition-colors ${
+            title="Toggle AI Assistant"
+            className={`h-7 px-2 rounded-lg flex items-center gap-1 text-[11px] font-semibold transition-colors shrink-0 ${
               aiOpen ? 'bg-white/30' : 'hover:bg-white/20'
             }`}
           >
@@ -360,20 +374,9 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
 
           <button
             disabled={!activeDoc}
-            onClick={() => setShowFindBar((v) => !v)}
-            title="Find & Replace (Ctrl+F)"
-            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors disabled:opacity-35 ${
-              showFindBar ? 'bg-white/30' : 'hover:bg-white/20'
-            }`}
-          >
-            <Search className="w-4 h-4" />
-          </button>
-
-          <button
-            disabled={!activeDoc}
             onClick={() => window.print()}
             title="Export as PDF"
-            className="h-8 px-2.5 rounded-lg bg-white/20 hover:bg-white/30 disabled:opacity-35 text-white text-[12px] font-semibold flex items-center gap-1.5 transition-colors"
+            className="h-7 px-2 rounded-lg bg-white/20 hover:bg-white/30 disabled:opacity-35 text-white text-[11px] font-semibold flex items-center gap-1 transition-colors shrink-0"
           >
             <Printer className="w-3.5 h-3.5" />
             <span className="hidden md:inline">PDF</span>
@@ -382,7 +385,8 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
           <button
             disabled={!activeDoc}
             onClick={onDownload}
-            className="h-8 px-3 rounded-lg bg-white text-[#2B4D9E] hover:bg-[#EEF3FC] disabled:opacity-40 text-[12px] font-bold flex items-center gap-1.5 shadow-sm transition-colors ml-0.5"
+            title="Download DOCX"
+            className="h-7 px-2.5 rounded-lg bg-white text-[#2B4D9E] hover:bg-[#EEF3FC] disabled:opacity-40 text-[11px] font-bold flex items-center gap-1 shadow-sm transition-colors shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">DOCX</span>
@@ -398,7 +402,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
       >
         {/* Floating White Pill Formatting Toolbar (matching Canva Docs screenshot!) */}
         <div className="shrink-0 px-4 pt-3 pb-2 flex justify-center z-20 relative no-print">
-          <div className="floating-toolbar-pill rounded-xl px-2 py-1.5 flex items-center gap-1 flex-wrap justify-center max-w-full">
+          <div className="floating-toolbar-pill rounded-xl px-2 py-1.5 flex items-center gap-1 flex-nowrap overflow-x-auto max-w-full">
             {/* Heading style */}
             <button
               disabled={disabled}
@@ -717,7 +721,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
 
         {/* Scrollable Document Sheet */}
         <div
-          className="flex-1 min-h-0 overflow-auto px-5 pb-8 pt-2"
+          className="flex-1 min-h-0 overflow-auto px-5 pb-8 pt-3"
           onClick={() => {
             setShowColorMenu(false);
             setShowHighlightMenu(false);
