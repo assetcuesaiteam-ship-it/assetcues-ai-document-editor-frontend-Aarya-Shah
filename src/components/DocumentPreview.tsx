@@ -283,11 +283,11 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
           <div className="h-5 w-px bg-white/25 mx-0.5 hidden sm:block" />
 
           <button
-            onClick={() => onChangePreviewMode(previewMode === 'side-by-side' ? 'review' : 'side-by-side')}
+            onClick={() => onChangePreviewMode(previewMode === 'compare' ? 'review' : 'compare')}
             disabled={!activeDoc}
             title="Toggle side-by-side diff comparison"
             className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors disabled:opacity-35 ${
-              previewMode === 'side-by-side' ? 'bg-white/30' : 'hover:bg-white/20'
+              previewMode === 'compare' ? 'bg-white/30' : 'hover:bg-white/20'
             }`}
           >
             <Columns2 className="w-4 h-4" />
@@ -557,7 +557,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
             <div className="min-w-0 flex items-center gap-2">
               <GitCompare className="w-4 h-4 text-amber-600 shrink-0" />
               <p className="text-[12px] font-semibold text-amber-900 truncate">
-                AI staged {activeDoc.pendingProposal.diffs.length} change(s): {activeDoc.pendingProposal.summary}
+                AI staged {(activeDoc.pendingProposal.diffs?.length ?? 0)} change(s): {activeDoc.pendingProposal.summary}
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -608,12 +608,12 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                 </button>
               </div>
             </div>
-          ) : previewMode === 'side-by-side' && activeDoc.pendingProposal && stagedBlocks ? (
+          ) : previewMode === 'compare' && activeDoc.pendingProposal && stagedBlocks ? (
             <div className="max-w-5xl mx-auto">
               <ChangeComparison
                 originalBlocks={activeDoc.currentBlocks}
                 modifiedBlocks={stagedBlocks}
-                diffs={activeDoc.pendingProposal.diffs}
+                operations={activeDoc.pendingProposal.operations}
               />
             </div>
           ) : (
@@ -629,12 +629,12 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
               ) : (
                 <div className="bg-white rounded-md paper-sheet px-10 sm:px-14 py-12 min-h-[760px] space-y-4">
                   {displayBlocks.map((block) => {
-                    const diff = activeDoc.pendingProposal?.diffs.find((d) => d.block_id === block.id);
+                    const diff = activeDoc.pendingProposal?.diffs?.find((d) => d.block_id === block.id);
                     const ringClass =
                       diff && previewMode === 'review'
-                        ? diff.change_type === 'insert'
+                        ? diff.change_type === 'added'
                           ? 'bg-emerald-50/70 ring-1 ring-emerald-200 rounded-lg px-2 py-1'
-                          : diff.change_type === 'delete'
+                          : diff.change_type === 'deleted'
                           ? 'bg-rose-50/70 ring-1 ring-rose-200 rounded-lg px-2 py-1 line-through opacity-75'
                           : 'bg-amber-50/60 ring-1 ring-amber-200 rounded-lg px-2 py-1'
                         : '';
